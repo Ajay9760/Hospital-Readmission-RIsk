@@ -89,6 +89,30 @@ Two independent model families agreeing on the same drivers is a stronger claim 
 - The dataset spans 1999–2008; clinical practice and hospital systems have changed since then.
 - This is a portfolio/learning project and has not been clinically validated.
 
+## Experiment tracking and drift monitoring
+
+**Experiment tracking (MLflow).** `tracking.py` records a run's parameters, test metrics, decision threshold,
+model and feature-column files. Call it from the notebook after each model is evaluated:
+
+```python
+from tracking import log_run
+log_run("random_forest", rf, metrics={"roc_auc": 0.631, "precision": 0.19, "recall": 0.33},
+        threshold=0.521, extra_params={"split": "GroupShuffleSplit(test_size=0.2, seed=42)"})
+```
+View runs with `mlflow ui --backend-store-uri sqlite:///mlflow.db`. The helper only records numbers you pass
+it; run the notebook to produce real runs (none are committed to this repo).
+
+**Drift monitoring (PSI).** `monitoring.py` compares a reference sample (for example the training data) with
+newer data using the Population Stability Index (< 0.1 stable, 0.1-0.25 moderate, > 0.25 major shift).
+```bash
+python check_drift.py reference.csv current.csv --columns time_in_hospital,number_inpatient,age
+```
+It exits with code 1 if any column shows major drift, so it can gate a scheduled job. PSI shows that the *inputs*
+changed; it does not prove that model quality dropped.
+
+Install the extra tools with `pip install -r requirements-dev.txt` and run the tests with `python -m pytest`.
+(`requirements.txt` is left unchanged so the Streamlit deployment stays small.)
+
 ## Repository structure
 
 ```
@@ -121,7 +145,7 @@ To reproduce the analysis from scratch, open `Hospital_Readmission_Risk.ipynb` �
 
 ## Tech stack
 
-Python · pandas · scikit-learn · Streamlit · matplotlib/seaborn
+Python · pandas · scikit-learn · Streamlit · matplotlib/seaborn · MLflow · pytest
 
 ## Data source & citation
 
